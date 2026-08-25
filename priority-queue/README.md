@@ -1,54 +1,55 @@
 # Persistent Priority Queue
 
-`module.py` provides `PersistentPriorityQueue`, a Python priority queue whose
-state is persisted to a JSON file. It uses only the Python standard library.
+This project implements a persistent priority queue in Python.
 
-## Run
+The queue supports the following operations:
 
-Python 3.9+ is sufficient. Run the complete test suite with:
+- Insert an item
+- Get the item with the highest priority
+- Get the item with the lowest priority
+- Update an existing item
+- Delete an item
+- Check whether the queue is empty
+
+The queue uses a binary min-heap to manage priorities. Its data is stored in a JSON file, so the queue keeps its state even after the program is closed and started again.
+
+## Requirements
+
+- Python 3.9 or above
+
+## Running the Tests
+
+To run all tests:
 
 ```bash
 python -m unittest -v
-```
 
-## Usage
+## Example
 
-```python
 from module import PersistentPriorityQueue
 
-with PersistentPriorityQueue("queue.json") as queue:
-    item_id = queue.insert({"job": "send invoice"}, priority=10)
-    queue.update(item_id, priority=2)
-    next_job = queue.peek()          # inspect the minimum without removing it
-    completed = queue.extract_min()  # remove and return the minimum
+queue = PersistentPriorityQueue("queue.json")
+
+item_id = queue.insert(
+    {"job": "send invoice"},
+    priority=10
+)
+
+queue.update(item_id, priority=2)
+
+print(queue.peek())
+
+print(queue.extract_min())
+
+print(queue.is_empty())
 ```
 
-The public operations are `insert(value, priority)`, `extract_min()`,
-`extract_max()`, `peek(which="min")`, `update(item_id, priority=None,
-value=...)`, `delete(item_id)`, and `is_empty()`.
+## How It Works
 
-Values must be JSON-serializable. Entries are returned as dictionaries with
-`id`, `value`, and `priority`. `peek` and extraction return `None` for an empty
-queue; `update` and `delete` raise `KeyError` for an unknown item ID.
+The queue keeps the items in a binary min-heap, where the item with the smallest priority is available at the top.
 
-## Design
+Each item has an ID, value, and priority. The queue also keeps track of the insertion order so that items with the same priority are handled in the order they were added.
 
-The queue is an in-memory binary min-heap. Each item stores a priority and a
-monotonic insertion sequence; comparison by `(priority, sequence)` preserves
-first-in, first-out ordering for equal priorities. An item-ID-to-heap-index map
-makes `update` and `delete` direct operations.
+Whenever the queue is changed, its current state is saved to the JSON file. When the queue is created again, the saved data is loaded back.
 
-The JSON file stores every item plus the next item ID and sequence number. The
-constructor loads the state and rebuilds the heap. Every modifying operation
-writes all state to a temporary JSON file, then atomically replaces the old
-file, preventing partially written queue files in normal interruption cases.
-
-`insert`, `extract_min`, `update`, and `delete` are O(log n). `extract_max` and
-`peek("max")` scan the min-heap and are O(n), keeping the solution simple while
-still using a real heap data structure.
-
-## Real-world uses
-
-Priority queues can schedule urgent jobs before ordinary background work,
-process simulation events, triage support tickets, prioritize network packets,
-and support shortest-path algorithms such as Dijkstra's algorithm.
+This allows the queue to continue from where it left off, even after restarting the program.
